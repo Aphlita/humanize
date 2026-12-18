@@ -63,6 +63,7 @@ __all__ = [
     "AntigravityAgent",
     "AppleContainerEnv",
     "AppleContainerEnvPool",
+    "Artifacts",
     "AskUserHookAgentMixin",
     "AskUserHookParams",
     "AskUserHookResult",
@@ -383,8 +384,32 @@ class FlowParams(pydantic.BaseModel):
 
 # Flow context and state
 
+class Artifacts(Protocol):
+    """The files a flow produced, and where it registers them."""
+
+    def add(self, name: str, data: bytes) -> None:
+        """Registers one file this call produced, to be carried with the run.
+
+        Args:
+          name: What to call the file, as a reader is shown it. A name, not a path.
+          data: Its bytes.
+
+        Raises:
+          ArtifactRefused: If it is larger than a single artifact may be, if the run has
+            registered as many as it may, or if the run has no room left for its bytes.
+        """
+
 class FlowContext(Protocol):
     """The context of one flow call; each call has its own."""
+
+    @property
+    def artifacts(self) -> Artifacts:
+        """Where this call registers the files it produced.
+
+        They are carried with the epic: kept beside its record, named by the SHA-256 of
+        their bytes, and carried in a bundle only when whoever exports it asks for the
+        bytes as well as the records.
+        """
 
     @property
     def attempt(self) -> str:

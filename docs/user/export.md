@@ -21,6 +21,32 @@ The `<epic name>.hmzepic` file is a gzip-compressed tar archive. It holds:
 
 The archive keeps prompts and agent output intact, and removes credentials.
 
+### Files a flow produced
+
+A flow can register files as results of a run -- a report, a model, a plot.
+What a run registered is written into its record line by line: the name the
+flow gave the file, its size and its SHA-256. The bytes are kept once per
+distinct content, under `artifacts/<sha256>` inside the epic, so the same file
+registered twice is one file on disk.
+
+An export always carries the records. The bytes are carried only when asked for:
+`hmz epic export NAME --artifacts`, or `artifacts=True` on `runs.bundle` and
+`Runs.export`. An export that leaves them behind says so in `manifest.json`:
+`artifacts.carried` is `false` and `artifacts.omitted` lists the names it left
+behind, so that a file left out on purpose reads differently from one the
+archive lost. The bytes of a carried file are the one thing in an archive that
+is not scrubbed -- a flow's own output, sent as it was; its records are scrubbed
+like every other line.
+
+On import, the bytes are checked against the records before anything is written:
+a file the manifest does not list, a size or SHA-256 that does not match, or more
+files or bytes than a run may keep, and the archive is refused whole.
+
+A run may keep at most 256 files, 64 MiB each and 256 MiB in total. Registrations
+belong to the run that made them: a resumed run writes a new epic, which starts
+with no registered files, and the epic it continues from keeps its own -- its
+record and manifest are where its files are found.
+
 ## What is scrubbed
 
 Humanize scrubs every file in the archive and replaces recognized secrets with `[redacted]`.

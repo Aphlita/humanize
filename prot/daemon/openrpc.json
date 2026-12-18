@@ -5053,7 +5053,7 @@
     {
       "name": "runs.bundle",
       "summary": "Write an epic's .hmzepic and give a read handle of it.",
-      "description": "Writes the epic's .hmzepic and answers handle (a read handle for files.read), filename `<name>.hmzepic`, size, type `application/vnd.hmz.epic+gzip`, and manifest, the archive's manifest.json as written.",
+      "description": "Writes the epic's .hmzepic and answers handle (a read handle for files.read), filename `<name>.hmzepic`, size, type `application/vnd.hmz.epic+gzip`, and manifest, the archive's manifest.json as written. The records of the files the run registered always go in; artifacts says whether their bytes go in too, as the manifest's artifacts.carried says which of them the archive holds.",
       "paramStructure": "by-name",
       "params": [
         {
@@ -5061,6 +5061,14 @@
           "required": true,
           "schema": {
             "type": "string"
+          }
+        },
+        {
+          "name": "artifacts",
+          "required": false,
+          "schema": {
+            "type": "boolean",
+            "default": false
           }
         }
       ],

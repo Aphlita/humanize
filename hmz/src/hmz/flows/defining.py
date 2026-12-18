@@ -37,6 +37,7 @@ if TYPE_CHECKING:
     from .envs import Env, EnvCollection, EnvPool, EnvPoolCollection
 
 __all__ = [
+    "Artifacts",
     "Flow",
     "FlowContext",
     "FlowFn",
@@ -94,6 +95,24 @@ class FlowState(Protocol):
         ...
 
 
+class Artifacts(Protocol):
+    """What a flow registers as files the run produced."""
+
+    def add(self, name: str, data: bytes) -> None:
+        """Keeps one file for this run, under a name a reader is shown.
+
+        Args:
+          name: What the flow calls the file: a name, not a path. It is what the record
+            and whoever lists the run's files call it; the bytes are found by their SHA-256.
+          data: Its bytes.
+
+        Raises:
+          ArtifactRefused: If the run cannot take it: a name that is not a name, more than
+            :data:`~hmz.runtime.artifacts.MAX_BYTES`, or past what a run may keep.
+        """
+        ...
+
+
 class FlowContext(Protocol):
     """What a flow knows about its own call."""
 
@@ -125,6 +144,11 @@ class FlowContext(Protocol):
     @property
     def usage(self) -> Usage:
         """What this call, and every call under it, has spent so far."""
+        ...
+
+    @property
+    def artifacts(self) -> Artifacts:
+        """What this call registers as files the run produced."""
         ...
 
 

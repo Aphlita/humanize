@@ -16,7 +16,7 @@ import pytest
 
 from hmz.coganchor import backends, providers
 from hmz.model.epics import Drove
-from hmz.runtime import exporting
+from hmz.runtime import artifacts, exporting
 from hmz.runtime.epic import (
     JOURNAL,
     RESUME,
@@ -738,3 +738,30 @@ def test_an_epic_laid_out_with_a_link_in_it_is_refused(tmp_path: Path) -> None:
     (held / MANIFEST).unlink()
     with pytest.raises(ValueError, match=r"no manifest\.json"):
         placed(held, "there")
+
+
+def test_a_bundle_carries_artifact_bytes_only_when_asked(
+    ran: Path, tmp_path: Path
+) -> None:
+    kept = artifacts.stored(ran, "a.bin", b"the bytes")
+    note(ran, "artifact", name=kept.name, size=kept.size, digest=kept.digest)
+
+    landed, manifest = bundle(ran, tmp_path / "without.hmzepic")
+    assert manifest["artifacts"]["carried"] is False
+    assert manifest["artifacts"]["records"] == [
+        {"name": "a.bin", "size": len(b"the bytes"), "digest": kept.digest}
+    ]
+    with tarfile.open(landed, "r:gz") as reading:
+        assert all(not one.name.endswith(kept.digest) for one in reading.getmembers())
+
+    landed, manifest = bundle(ran, tmp_path / "with.hmzepic", artifacts=True)
+    assert manifest["artifacts"]["carried"] is True
+    with tarfile.open(landed, "r:gz") as reading:
+        held: dict[str, bytes] = {}
+        for one in reading.getmembers():
+            if not one.isfile():
+                continue
+            opened = reading.extractfile(one)
+            assert opened is not None
+            held[one.name] = opened.read()
+    assert held[f"{ran.name}/artifacts/{kept.digest}"] == b"the bytes"
